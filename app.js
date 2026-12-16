@@ -198,7 +198,7 @@ document.addEventListener('keydown',event=>{
 new ResizeObserver(draw).observe(viewport);
 async function start(){
   try{
-    const encrypted=await fetch('./study.enc.json');
+    const encrypted=await fetch('./study.enc.json',{cache:'no-store'});
     if(encrypted.ok){
       const envelope=await encrypted.json();$('unlockDialog').showModal();
       $('unlockDialog').addEventListener('cancel',e=>e.preventDefault());
