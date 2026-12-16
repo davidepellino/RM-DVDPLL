@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Studio · DICOM viewer</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./vendor/dicomParser.min.js" defer></script><script src="./app.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" aria-label="Studio DICOM">S<span>·</span></div>
+    <div class="patient"><h1 id="patientName">Studio DICOM</h1><p id="patientBirth">Visualizzatore immagini</p></div>
+    <div class="exam"><span class="eyebrow">ESAME</span><strong id="examName">Caricamento esame…</strong></div>
+    <div class="exam-date"><span class="eyebrow">DATA ESAME</span><strong id="examDate">—</strong></div>
+  </header>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Serie dell'esame">
+      <div class="sidebar-heading"><h2>Serie</h2><span id="seriesCount">0</span></div>
+      <div id="seriesList" class="series-list"></div>
+    </aside>
+    <section class="viewer" aria-label="Visualizzatore DICOM">
+      <div class="toolbar">
+        <div class="tools" role="group" aria-label="Strumenti immagine">
+          <button data-tool="window" class="tool active" title="Mostra il cursore del contrasto" aria-pressed="true"><span class="tool-icon">◐</span><span>Contrasto</span></button>
+          <button data-tool="pan" class="tool" title="Trascina per spostare l'immagine" aria-pressed="false"><span class="tool-icon">✥</span><span>Sposta</span></button>
+          <button data-tool="zoom" class="tool" title="Mostra il cursore dello zoom" aria-pressed="false"><span class="tool-icon">⌕</span><span>Zoom</span></button>
+          <span class="separator"></span><button id="reset" class="tool" title="Ripristina immagine (R)"><span class="tool-icon">↺</span><span>Ripristina</span></button>
+        </div>
+        <button id="fullscreen" class="tool compact" title="Schermo intero" aria-label="Schermo intero">⛶</button>
+      </div>
+      <div id="adjustments" class="adjustments">
+        <div id="contrastControl" class="adjustment">
+          <label for="contrastSlider">Contrasto</label><span class="range-end">Meno</span>
+          <input id="contrastSlider" type="range" min="10" max="400" value="100" step="1" disabled>
+          <span class="range-end">Più</span><output id="contrastValue" for="contrastSlider">100%</output>
+        </div>
+        <div id="zoomControl" class="adjustment" hidden>
+          <label for="zoomSlider">Zoom</label><span class="range-end">Meno</span>
+          <input id="zoomSlider" type="range" min="20" max="400" value="100" step="1" disabled>
+          <span class="range-end">Più</span><output id="zoomValue" for="zoomSlider">100%</output>
+        </div>
+      </div>
+      <div id="viewport" class="viewport" tabindex="0" aria-label="Immagine. Usa i tasti freccia o la rotella per cambiare sezione.">
+        <canvas id="imageCanvas"></canvas>
+        <div class="overlay top-left"><strong id="seriesTitle">—</strong><span id="seriesMeta">—</span></div>
+        <div class="overlay top-right"><span id="frameInfo">—</span><span id="positionInfo"></span></div>
+        <span id="orientTop" class="orientation north"></span><span id="orientBottom" class="orientation south"></span><span id="orientLeft" class="orientation west"></span><span id="orientRight" class="orientation east"></span>
+        <div class="overlay bottom-left"><span id="windowInfo">—</span><span id="zoomInfo">—</span></div>
+        <div class="overlay bottom-right"><span id="matrixInfo">—</span><span id="spacingInfo"></span></div>
+        <div id="message" class="viewport-message" role="status">Apertura immagini…</div>
+      </div>
+      <div class="navigation">
+        <div class="transport"><button id="prev" title="Sezione precedente" aria-label="Sezione precedente">‹</button><button id="play" title="Riproduci / pausa (Spazio)" aria-label="Riproduci" aria-pressed="false">▶</button><button id="next" title="Sezione successiva" aria-label="Sezione successiva">›</button></div>
+        <label class="scrubber"><span class="sr-only">Sezione</span><input id="frameSlider" type="range" min="1" max="1" value="1" disabled></label>
+        <div class="frame-counter"><input id="frameNumber" type="number" min="1" max="1" value="1" aria-label="Numero della sezione" disabled><span>/ <span id="frameTotal">—</span></span></div>
+      </div>
+      <footer class="viewer-footer"><span id="studySummary">—</span><span>Rotella: sezioni <span class="footer-dot">·</span> Ctrl + rotella: zoom <span class="footer-dot">·</span> R: ripristina</span></footer>
+    </section>
+  </main>
+  <dialog id="unlockDialog"><form id="unlockForm"><div class="lock-symbol">◈</div><h2>Apri l’esame</h2><p>Inserisci la chiave di accesso ricevuta con il link.</p><label>Chiave di accesso<input id="accessKey" type="password" autocomplete="off" required></label><p id="unlockError" role="alert"></p><button type="submit" id="unlockButton">Apri immagini</button><span class="lock-note">La decifratura avviene nel tuo browser.</span></form></dialog>
+</body>
+</html>

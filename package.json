@@ -1,0 +1,12 @@
+{
+  "name": "studio-dicom-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools.mjs serve",
+    "build": "node tools.mjs build",
+    "import": "node tools.mjs import"
+  },
+  "dependencies": { "dicom-parser": "1.8.21" }
+}
