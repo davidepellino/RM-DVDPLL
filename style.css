@@ -13,3 +13,8 @@
 .adjustment input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #d5f4eb}
 .adjustment output{width:60px;text-align:right;font-size:14px;color:var(--accent);font-variant-numeric:tabular-nums}
 @media(max-width:620px){.adjustments{padding:9px 14px}.adjustment{gap:9px}.adjustment label{width:66px;font-size:13px}.adjustment .range-end{font-size:11px}.adjustment output{width:46px;font-size:13px}}
+.thumbnail img{display:block;width:100%;height:100%;object-fit:contain}
+.viewport-message.is-loading{display:flex;align-items:center;justify-content:center;gap:14px;background:#050709ed}
+.viewport-message.is-loading::before{content:"";width:22px;height:22px;border:2px solid #35464c;border-top-color:var(--accent);border-radius:50%;animation:loading-spin .8s linear infinite}
+@keyframes loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.viewport-message.is-loading::before{animation:none}}

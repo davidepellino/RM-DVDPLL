@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node tools.mjs serve",
     "build": "node tools.mjs build",
-    "import": "node tools.mjs import"
+    "import": "node tools.mjs import",
+    "test": "node --test pixel-codec.test.mjs"
   },
   "dependencies": { "dicom-parser": "1.8.21" }
 }

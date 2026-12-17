@@ -4,6 +4,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { buildStudy } from './build-study.mjs';
 const require = createRequire(import.meta.url);
 const dicomParser = require('dicom-parser');
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -54,42 +55,30 @@ if (command === 'import') {
 } else if (command === 'build') {
   const dist = path.join(root, 'dist');
   await fs.mkdir(path.join(dist, 'vendor'), { recursive: true });
-  for (const name of ['index.html', 'app.js', 'style.css']) await fs.copyFile(path.join(root, name), path.join(dist, name));
+  for (const name of ['index.html', 'app.js', 'style.css', 'pixel-codec.js']) await fs.copyFile(path.join(root, name), path.join(dist, name));
   await fs.copyFile(require.resolve('dicom-parser/dist/dicomParser.min.js'), path.join(dist, 'vendor/dicomParser.min.js'));
   await fs.copyFile(require.resolve('dicom-parser/LICENSE'), path.join(dist, 'vendor/DICOM-PARSER-LICENSE.txt'));
   let manifest;
-  try { manifest = JSON.parse(await fs.readFile(path.join(dataRoot, 'manifest.json'), 'utf8')); }
+  try { if(!process.argv.includes('--reuse-assets'))manifest = JSON.parse(await fs.readFile(path.join(dataRoot, 'manifest.json'), 'utf8')); }
   catch (error) {
     if (error.code !== 'ENOENT') throw error;
+  }
+  if(!manifest){
     await fs.copyFile(path.join(root, 'study.enc.json'), path.join(dist, 'study.enc.json'));
+    await fs.cp(path.join(root, 'study-assets'), path.join(dist, 'study-assets'), {recursive:true});
     console.log('Build completata usando il pacchetto esame già cifrato.');
     process.exit(0);
   }
-  const files = {};
-  for (const series of manifest.series) for (const file of series.files) files[file.url] = (await fs.readFile(path.join(root, file.url))).toString('base64');
-  let passphrase;
-  try { passphrase = (await fs.readFile(path.join(root, '.share-key'), 'utf8')).trim(); }
-  catch { passphrase = crypto.randomBytes(24).toString('base64url'); await fs.writeFile(path.join(root, '.share-key'), passphrase); }
-  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
-  const key = crypto.pbkdf2Sync(passphrase, salt, 210000, 32, 'sha256');
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const ciphertext = Buffer.concat([cipher.update(JSON.stringify({ manifest, files })), cipher.final(), cipher.getAuthTag()]);
-  const envelope = { version: 1, iterations: 210000, salt: salt.toString('base64'), iv: iv.toString('base64'), ciphertext: ciphertext.toString('base64') };
-  await fs.writeFile(path.join(dist, 'study.enc.json'), JSON.stringify(envelope));
-  await fs.writeFile(path.join(root, 'study.enc.json'), JSON.stringify(envelope));
-  // Verify the exact encrypted payload before shipping it.
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAuthTag(ciphertext.subarray(-16));
-  const check = JSON.parse(Buffer.concat([decipher.update(ciphertext.subarray(0, -16)), decipher.final()]).toString());
-  for (const [url, base64] of Object.entries(check.files)) if (!(await fs.readFile(path.join(root, url))).equals(Buffer.from(base64, 'base64'))) throw new Error('Verifica integrità fallita');
-  console.log('Build completata: dati sanitari cifrati; originali verificati byte per byte. Chiave locale in .share-key (esclusa da Git).');
+  await buildStudy(root);
+  await fs.copyFile(path.join(root, 'study.enc.json'), path.join(dist, 'study.enc.json'));
+  await fs.cp(path.join(root, 'study-assets'), path.join(dist, 'study-assets'), {recursive:true});
 } else if (command === 'serve') {
   const base = process.argv.includes('--dist') ? path.join(root, 'dist') : root;
   const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.dcm': 'application/dicom' };
   const server = http.createServer(async (req, res) => {
     const route = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (base === root && route === '/study.enc.json') { res.writeHead(404).end(); return; }
-    const allowed = route === '/' || /^\/(index\.html|app\.js|style\.css|study\.enc\.json|vendor\/dicomParser\.min\.js|data\/[a-f0-9]+\.dcm|data\/manifest\.json)$/.test(route);
+    if(process.env.DICOM_LOG_REQUESTS==='1'&&(route==='/study.enc.json'||route.startsWith('/study-assets/')))console.log('Study request: '+route);
+    const allowed = route === '/' || /^\/(index\.html|app\.js|pixel-codec\.js|style\.css|study\.enc\.json|study-assets\/[a-f0-9]+\.bin|vendor\/dicomParser\.min\.js|data\/[a-f0-9]+\.dcm|data\/manifest\.json)$/.test(route);
     if (!allowed) { res.writeHead(404).end(); return; }
     let file = path.join(base, route === '/' ? 'index.html' : route.slice(1));
     if (base === root && route === '/vendor/dicomParser.min.js') file = require.resolve('dicom-parser/dist/dicomParser.min.js');
