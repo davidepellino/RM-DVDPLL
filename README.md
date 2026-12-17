@@ -45,6 +45,7 @@ La cifratura usa AES-256-GCM e PBKDF2-SHA256, con salt e IV casuali. Nome pazien
 - Adatta: mostra tutta l'immagine nella finestra. La percentuale indica l'ingrandimento reale rispetto ai pixel fisici dello schermo, anche durante l'adattamento.
 - 1:1 pixel: un pixel sorgente per pixel fisico dello schermo sull'asse orizzontale, mantenendo le proporzioni DICOM. Il canvas usa la densità effettiva del display, senza il precedente limite 2×. Il 100% non equivale più al riempimento della finestra.
 - Interpolazione: Lineare per la visualizzazione ridimensionata oppure Nessuna (pixel) per vedere i campioni senza interpolazione. Non vengono applicati filtri di nitidezza o alterazioni ai pixel originali. A 1:1 con pixel quadrati e senza spostamenti, i pixel sono allineati alla griglia dello schermo.
+- Contrasto DICOM: segue finestra e livello di ogni fotogramma, anziché mantenere quelli della prima sezione. Una regolazione manuale del contrasto o del livello viene mantenuta durante la navigazione; il pulsante riattiva le impostazioni DICOM senza cambiare scala o posizione.
 - R o doppio clic: ripristino di finestra, zoom e posizione.
 - Schermo intero: pulsante in alto a destra.
 

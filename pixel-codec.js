@@ -36,6 +36,10 @@ export function defaultWindow(pixels,meta,image){
   if(Number.isFinite(meta.ww)&&meta.ww>=1&&Number.isFinite(meta.wc))return{ww:meta.ww,wc:meta.wc};
   let min=Infinity,max=-Infinity;for(const p of pixels){min=Math.min(min,p);max=Math.max(max,p);}return{ww:Math.max(1,max-min),wc:(max+min)/2};
 }
+export function frameWindow(pixels,meta,image,previous,manual=false){
+  if(manual)return previous;
+  const win=defaultWindow(pixels,meta,image);return{...win,defaultWW:win.ww};
+}
 export function rgbaFor(image,pixels,ww,wc){
   const count=image.rows*image.columns,rgba=new Uint8ClampedArray(count*4),samples=image.samples||1;
   const low=wc-.5-(ww-1)/2,high=wc-.5+(ww-1)/2;

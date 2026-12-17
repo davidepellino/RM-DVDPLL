@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pixelsFor,rgbaFor,defaultWindow,infoFor} from './pixel-codec.js';
+import {pixelsFor,rgbaFor,defaultWindow,frameWindow,infoFor} from './pixel-codec.js';
 
 const meta={slope:1,intercept:0};
+test('scanner window follows each frame, retaining manual adjustments only when requested',()=>{
+  const first=frameWindow([], {ww:61,wc:23},{});
+  const middle=frameWindow([], {ww:826,wc:395},{},first,false);
+  assert.deepEqual(middle,{ww:826,wc:395,defaultWW:826});
+  const manual={ww:900,wc:400,defaultWW:826};
+  assert.deepEqual(frameWindow([],{ww:56,wc:22},{},manual,true),manual);
+  assert.deepEqual(frameWindow([],{ww:56,wc:22},{},manual,false),{ww:56,wc:22,defaultWW:56});
+});
 test('12-bit signed pixel values and rescale remain correct',()=>{
   const bytes=new Uint8Array([0xff,0x0f,0x00,0x08,0xff,0x07]);
   const image={rows:1,columns:3,samples:1,bits:16,stored:12,high:11,signed:true,bytes,pixel:{dataOffset:0},littleEndian:true};

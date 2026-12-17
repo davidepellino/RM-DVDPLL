@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Studio · DICOM viewer</title>
   <link rel="stylesheet" href="./style.css?v=5">
-  <script src="./vendor/dicomParser.min.js" defer></script><script src="./app.js?v=5" type="module"></script>
+  <script src="./vendor/dicomParser.min.js" defer></script><script src="./app.js?v=6" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -33,6 +33,7 @@
       <div class="display-controls" role="group" aria-label="Scala e interpolazione">
         <button id="fitImage" aria-pressed="true" title="Adatta l’immagine alla finestra">Adatta</button>
         <button id="nativeImage" aria-pressed="false" title="Un pixel sorgente per pixel fisico dello schermo, con proporzioni DICOM">1:1 pixel</button>
+        <button id="dicomWindow" aria-pressed="true" title="Segue contrasto e luminosità indicati nel DICOM per ogni immagine">Contrasto DICOM</button>
         <label for="interpolation">Interpolazione</label><select id="interpolation"><option value="linear">Lineare</option><option value="nearest">Nessuna (pixel)</option></select>
       </div>
       <div id="adjustments" class="adjustments">
