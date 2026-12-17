@@ -24,12 +24,25 @@ function progressFor(chunk,loaded,total){
   const percent=total?Math.min(99,Math.round(loaded/total*100)):null;
   showMessage('Caricamento immagini…'+(percent===null?'':` ${percent}%`));
 }
+async function fetchImageChunk(url,signal){
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const response=await fetch('./'+url,{signal,cache:attempt?'reload':'default'});
+      if(response.ok)return response;
+      throw Error('Impossibile caricare le immagini. Riprova selezionando la serie.');
+    }catch(error){
+      if(signal?.aborted||error.name==='AbortError'||attempt===2)throw error;
+      await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+      if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+    }
+  }
+}
 async function getChunk(frame){
   if(state.chunkCache.has(frame.chunk)){const hit=state.chunkCache.get(frame.chunk);state.chunkCache.delete(frame.chunk);state.chunkCache.set(frame.chunk,hit);return hit;}
   if(state.chunkPending.has(frame.chunk))return state.chunkPending.get(frame.chunk);
   const signal=state.controller?.signal;
   const pending=(async()=>{
-    const response=await fetch('./'+frame.chunk,{signal});if(!response.ok)throw Error('Impossibile caricare le immagini. Riprova selezionando la serie.');
+    const response=await fetchImageChunk(frame.chunk,signal);
     const total=Number(response.headers.get('content-length'))||frame.chunkBytes;const parts=[];let received=0;
     if(response.body){const reader=response.body.getReader();while(true){const {done,value}=await reader.read();if(done)break;parts.push(value);received+=value.length;progressFor(frame.chunk,received,total);}}
     else{const bytes=new Uint8Array(await response.arrayBuffer());parts.push(bytes);received=bytes.length;}
@@ -121,6 +134,8 @@ async function selectSeries(series){
   text('examName',study?.description||'Esame DICOM');text('examDate',date(study?.date));
   text('seriesTitle',series.description);text('seriesMeta',`${series.modality} · Serie ${series.number}`);
   text('frameTotal',state.frames.length);
+  text('frameInfo',`Sezione 1 / ${state.frames.length}`);
+  $('frameSlider').value=$('frameNumber').value='1';
   for(const id of ['frameSlider','frameNumber']){$(id).max=String(state.frames.length);$(id).disabled=false;}
   showMessage('Caricamento immagini…');await renderFrame(0,true);
 }
