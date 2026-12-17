@@ -7,7 +7,7 @@
     "start": "node tools.mjs serve",
     "build": "node tools.mjs build",
     "import": "node tools.mjs import",
-    "test": "node --test pixel-codec.test.mjs"
+    "test": "node --test pixel-codec.test.mjs display-geometry.test.mjs"
   },
   "dependencies": { "dicom-parser": "1.8.21" }
 }

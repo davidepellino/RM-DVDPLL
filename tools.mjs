@@ -55,7 +55,7 @@ if (command === 'import') {
 } else if (command === 'build') {
   const dist = path.join(root, 'dist');
   await fs.mkdir(path.join(dist, 'vendor'), { recursive: true });
-  for (const name of ['index.html', 'app.js', 'style.css', 'pixel-codec.js']) await fs.copyFile(path.join(root, name), path.join(dist, name));
+  for (const name of ['index.html', 'app.js', 'style.css', 'pixel-codec.js','display-geometry.js']) await fs.copyFile(path.join(root, name), path.join(dist, name));
   await fs.copyFile(require.resolve('dicom-parser/dist/dicomParser.min.js'), path.join(dist, 'vendor/dicomParser.min.js'));
   await fs.copyFile(require.resolve('dicom-parser/LICENSE'), path.join(dist, 'vendor/DICOM-PARSER-LICENSE.txt'));
   let manifest;
@@ -78,7 +78,7 @@ if (command === 'import') {
   const server = http.createServer(async (req, res) => {
     const route = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if(process.env.DICOM_LOG_REQUESTS==='1'&&(route==='/study.enc.json'||route.startsWith('/study-assets/')))console.log('Study request: '+route);
-    const allowed = route === '/' || /^\/(index\.html|app\.js|pixel-codec\.js|style\.css|study\.enc\.json|study-assets\/[a-f0-9]+\.bin|vendor\/dicomParser\.min\.js|data\/[a-f0-9]+\.dcm|data\/manifest\.json)$/.test(route);
+    const allowed = route === '/' || /^\/(index\.html|app\.js|pixel-codec\.js|display-geometry\.js|style\.css|study\.enc\.json|study-assets\/[a-f0-9]+\.bin|vendor\/dicomParser\.min\.js|data\/[a-f0-9]+\.dcm|data\/manifest\.json)$/.test(route);
     if (!allowed) { res.writeHead(404).end(); return; }
     let file = path.join(base, route === '/' ? 'index.html' : route.slice(1));
     if (base === root && route === '/vendor/dicomParser.min.js') file = require.resolve('dicom-parser/dist/dicomParser.min.js');

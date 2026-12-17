@@ -1,4 +1,5 @@
 import { parseImage, infoFor, pixelsFor, defaultWindow, rgbaFor } from './pixel-codec.js?v=3';
+import { displayGeometry } from './display-geometry.js?v=5';
 const $ = id => document.getElementById(id);
 const viewport = $('viewport'), canvas = $('imageCanvas'), ctx = canvas.getContext('2d');
 const raster = document.createElement('canvas'), rasterCtx = raster.getContext('2d');
@@ -77,24 +78,22 @@ function orientations(meta) {
 }
 function draw() {
   const current=state.current;if(!current)return;
-  const rect=viewport.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
-  canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#050709';ctx.fillRect(0,0,rect.width,rect.height);
-  const spacing=current.meta.spacing;
-  const aspect=spacing?.length===2 && spacing[0]>0 && spacing[1]>0 ? spacing[0]/spacing[1] : 1;
-  const imageHeight=current.image.rows*aspect;
-  const fit=Math.min(Math.max(1,rect.width-96)/current.image.columns,Math.max(1,rect.height-96)/imageHeight);
-  const width=current.image.columns*fit*state.zoom,height=imageHeight*fit*state.zoom;
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(raster,(rect.width-width)/2+state.panX,(rect.height-height)/2+state.panY,width,height);
+  const rect=viewport.getBoundingClientRect();
+  const geometry=displayGeometry({viewWidth:rect.width,viewHeight:rect.height,dpr:window.devicePixelRatio||1,columns:current.image.columns,rows:current.image.rows,spacing:current.meta.spacing,fit:state.fit!==false,zoom:state.zoom,panX:state.panX,panY:state.panY});
+  canvas.width=geometry.canvasWidth;canvas.height=geometry.canvasHeight;state.zoom=geometry.scale;
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050709';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.imageSmoothingEnabled=$('interpolation').value==='linear';ctx.imageSmoothingQuality='low';
+  ctx.drawImage(raster,geometry.left,geometry.top,geometry.width,geometry.height);
   text('windowInfo',`L ${Math.round(state.wc)}  /  W ${Math.round(state.ww)}`);
-  text('zoomInfo',`Zoom ${Math.round(state.zoom*100)}%`);
+  text('zoomInfo',`${state.fit!==false?'Adatta · ':''}Zoom ${Math.round(state.zoom*100)}%`);
+  $('fitImage').setAttribute('aria-pressed',String(state.fit!==false));
+  $('nativeImage').setAttribute('aria-pressed',String(state.fit===false&&state.zoom===1));
   syncAdjustments();
 }
 function syncAdjustments() {
   const contrast=Math.max(1,Math.round(state.defaultWW/state.ww*100)),zoom=Math.round(state.zoom*100);
   $('contrastSlider').min=String(Math.min(10,contrast));$('contrastSlider').max=String(Math.max(400,contrast));
-  $('zoomSlider').max=String(Math.max(400,zoom));
+  $('zoomSlider').min=String(Math.min(10,zoom));$('zoomSlider').max=String(Math.max(800,zoom));
   $('contrastSlider').value=String(contrast);$('zoomSlider').value=String(zoom);
   text('contrastValue',`${contrast}%`);text('zoomValue',`${zoom}%`);
   $('contrastSlider').disabled=$('zoomSlider').disabled=!state.current;
@@ -113,7 +112,7 @@ async function renderFrame(index, reset=false) {
     if(token!==state.renderToken)return;
     const meta=infoFor(image,localFrame),pixels=pixelsFor(image,localFrame,meta);
     state.current={image,meta,pixels};
-    if(reset||state.needsReset){const win=defaultWindow(pixels,meta,image);Object.assign(state,win,{defaultWW:win.ww,zoom:1,panX:0,panY:0,needsReset:false});}
+    if(reset||state.needsReset){const win=defaultWindow(pixels,meta,image);Object.assign(state,win,{defaultWW:win.ww,zoom:1,fit:true,panX:0,panY:0,needsReset:false});}
     showMessage('');refreshPixels();orientations(meta);
     text('frameInfo',`Sezione ${state.frame+1} / ${state.frames.length}`);
     text('positionInfo',meta.position?.length===3 ? `Pos. ${meta.position.map(v=>v.toFixed(1)).join(' / ')} mm` : '');
@@ -174,18 +173,21 @@ document.querySelectorAll('[data-tool]').forEach(button=>button.addEventListener
   document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});
 }));
 $('reset').addEventListener('click',()=>renderFrame(state.frame,true));
+$('fitImage').addEventListener('click',()=>{state.fit=true;state.panX=state.panY=0;draw();});
+$('nativeImage').addEventListener('click',()=>{state.fit=false;state.zoom=1;state.panX=state.panY=0;draw();});
+$('interpolation').addEventListener('change',draw);
 $('prev').addEventListener('click',()=>{stop();renderFrame(state.frame-1);});$('next').addEventListener('click',()=>{stop();renderFrame(state.frame+1);});
 $('frameSlider').addEventListener('input',event=>{stop();renderFrame(Number(event.target.value)-1);});
 $('frameNumber').addEventListener('change',event=>{stop();renderFrame(Number(event.target.value)-1);});
 $('play').addEventListener('click',()=>{if(state.playing){stop();return;}if(!state.current)return;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pausa');$('play').setAttribute('aria-pressed','true');state.playing=setInterval(()=>renderFrame((state.frame+1)%state.frames.length),180);});
 $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{showMessage('Schermo intero non disponibile in questa finestra.');setTimeout(()=>showMessage(''),1800);}});
 $('contrastSlider').addEventListener('input',event=>{if(!state.current)return;state.ww=Math.max(1,state.defaultWW*100/Number(event.target.value));refreshPixels();});
-$('zoomSlider').addEventListener('input',event=>{if(!state.current)return;state.zoom=Number(event.target.value)/100;draw();});
-viewport.addEventListener('wheel',event=>{event.preventDefault();if(!state.current)return;if(event.ctrlKey){state.zoom=Math.max(.2,Math.min(12,state.zoom*Math.exp(-event.deltaY*.002)));draw();}else{stop();renderFrame(state.frame+Math.sign(event.deltaY));}},{passive:false});
+$('zoomSlider').addEventListener('input',event=>{if(!state.current)return;state.fit=false;state.zoom=Number(event.target.value)/100;draw();});
+viewport.addEventListener('wheel',event=>{event.preventDefault();if(!state.current)return;if(event.ctrlKey){state.fit=false;state.zoom=Math.max(.1,Math.min(16,state.zoom*Math.exp(-event.deltaY*.002)));draw();}else{stop();renderFrame(state.frame+Math.sign(event.deltaY));}},{passive:false});
 viewport.addEventListener('pointerdown',event=>{if(!state.current||event.button!==0)return;viewport.focus({preventScroll:true});viewport.setPointerCapture(event.pointerId);state.drag={x:event.clientX,y:event.clientY,ww:state.ww,wc:state.wc,zoom:state.zoom,panX:state.panX,panY:state.panY};});
 viewport.addEventListener('pointermove',event=>{if(!state.drag)return;const d=state.drag,dx=event.clientX-d.x,dy=event.clientY-d.y;
   if(state.tool==='window'){state.ww=Math.max(1,d.ww+dx*Math.max(1,d.ww/300));state.wc=d.wc+dy*Math.max(1,d.ww/300);refreshPixels();}
-  else if(state.tool==='zoom'){state.zoom=Math.max(.2,Math.min(12,d.zoom*Math.exp(-dy*.008)));draw();}
+  else if(state.tool==='zoom'){state.fit=false;state.zoom=Math.max(.1,Math.min(16,d.zoom*Math.exp(-dy*.008)));draw();}
   else{state.panX=d.panX+dx;state.panY=d.panY+dy;draw();}
 });
 viewport.addEventListener('pointerup',()=>state.drag=null);viewport.addEventListener('pointercancel',()=>state.drag=null);
